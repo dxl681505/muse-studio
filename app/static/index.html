@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muse Studio · 本地 1 主 N 从多模态导演台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">MS</div>
+        <div>
+          <h1>Muse Studio</h1>
+          <p class="subtitle">1 主 N 从 · 多模态导演台</p>
+        </div>
+      </div>
+
+      <button id="btn-open-create" class="btn btn-primary btn-block">＋ 新建多镜项目</button>
+
+      <section class="sidebar-section">
+        <div class="section-head">
+          <span>项目列表</span>
+          <button id="btn-refresh-list" class="icon-btn" title="刷新列表">↻</button>
+        </div>
+        <div id="project-list" class="project-list">
+          <div class="empty-hint">暂无项目，点击上方按钮创建</div>
+        </div>
+      </section>
+
+      <section class="sidebar-section providers-box">
+        <div class="section-head">
+          <span>渠道路由状态</span>
+          <span id="provider-mode-pill" class="pill pill-muted">加载中</span>
+        </div>
+        <div id="provider-status" class="provider-list"></div>
+        <button id="btn-open-settings" class="btn btn-ghost btn-sm btn-block" style="margin-top:8px">⚙ 配置 API 密钥</button>
+      </section>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header id="project-header" class="workspace-header hidden">
+        <div>
+          <div class="header-title-row">
+            <h2 id="proj-title">项目标题</h2>
+            <span id="proj-status-badge" class="status-badge">DRAFT</span>
+          </div>
+          <p id="proj-meta" class="meta-line"></p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-delete-project" class="btn btn-danger-ghost">删除项目</button>
+        </div>
+      </header>
+
+      <!-- 4-Stage Pipeline Bar -->
+      <nav id="pipeline-bar" class="pipeline-bar hidden">
+        <button class="stage-step" data-view="script">
+          <span class="step-num">1</span>
+          <span class="step-label">脚本拆镜<small>LLM 编剧</small></span>
+        </button>
+        <div class="step-arrow">→</div>
+        <button class="stage-step" data-view="images">
+          <span class="step-num">2</span>
+          <span class="step-label">风格生图<small>并发 / 赛跑</small></span>
+        </button>
+        <div class="step-arrow">→</div>
+        <button class="stage-step" data-view="videos">
+          <span class="step-num">3</span>
+          <span class="step-label">并行生视频<small>图生视频</small></span>
+        </button>
+        <div class="step-arrow">→</div>
+        <button class="stage-step" data-view="final">
+          <span class="step-num">4</span>
+          <span class="step-label">FFmpeg 成片<small>转场 / 字幕</small></span>
+        </button>
+      </nav>
+
+      <!-- Error banner -->
+      <div id="error-banner" class="error-banner hidden"></div>
+
+      <!-- Empty Welcome State -->
+      <section id="welcome-view" class="welcome-view">
+        <div class="welcome-card">
+          <h2>本地可控的「1 主 N 从」多模态流水线</h2>
+          <p>
+            零封号风险 · 自动故障切换（Failover）与并发赛跑（Race） · 关键卡点人工审核放行 · FFmpeg 自动转场与字幕烧录。
+          </p>
+          <div class="welcome-steps">
+            <div><strong>① 脚本拆镜</strong><span>生成画风圣经、角色锚点与 N 镜分镜</span></div>
+            <div><strong>② 风格生图</strong><span>并发出图，支持 A/B 选优与单镜重抽</span></div>
+            <div><strong>③ 图生视频</strong><span>首帧并行动画化，限流自动切备用渠道</span></div>
+            <div><strong>④ 成片合成</strong><span>TTS + BGM + xfade 转场 + 字幕烧录</span></div>
+          </div>
+          <button id="btn-welcome-create" class="btn btn-primary btn-lg">创建第一个项目</button>
+        </div>
+      </section>
+
+      <!-- Dynamic Stage Views -->
+      <section id="stage-content" class="stage-content hidden"></section>
+
+      <!-- Live Orchestrator Log Panel -->
+      <section id="log-panel" class="log-panel hidden">
+        <div class="log-head">
+          <span>主控调度实时日志（Orchestrator Telemetry）</span>
+          <span id="polling-indicator" class="polling-dot hidden">● 实时轮询中</span>
+        </div>
+        <div id="log-list" class="log-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div id="create-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>新建多分镜视频项目</h3>
+        <button id="btn-close-modal" class="icon-btn">✕</button>
+      </div>
+      <form id="create-form">
+        <label class="field">
+          <span>项目标题</span>
+          <input name="title" type="text" required placeholder="例如：雪夜圣诞小屋短片" maxlength="100" />
+        </label>
+        <label class="field">
+          <span>创作主题 / 故事梗概</span>
+          <textarea name="topic" rows="3" required placeholder="描述你想表达的故事、场景、角色和氛围……"></textarea>
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span>分镜数量</span>
+            <input name="shot_count" type="number" min="1" max="12" value="4" />
+          </label>
+          <label class="field">
+            <span>画幅比例</span>
+            <select name="aspect_ratio">
+              <option value="16:9">16:9 横屏 (1280×720)</option>
+              <option value="9:16">9:16 竖屏 (720×1280)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>画风预设</span>
+            <input name="style_preset" type="text" value="暖色调 3D 动画电影" />
+          </label>
+          <label class="field">
+            <span>渠道路由模式</span>
+            <select name="routing_mode">
+              <option value="failover">Failover 故障自动切换（省额度）</option>
+              <option value="race">Race 并发赛跑（产 A/B 候选对比）</option>
+            </select>
+          </label>
+        </div>
+        <div class="checkbox-row">
+          <label><input name="enable_tts" type="checkbox" checked /> 启用配音/轻音轨</label>
+          <label><input name="enable_bgm" type="checkbox" checked /> 合成环境 BGM</label>
+          <label><input name="burn_subtitles" type="checkbox" checked /> 烧录中文字幕</label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-modal" class="btn btn-ghost">取消</button>
+          <button type="submit" class="btn btn-primary">创建并启动脚本拆镜 →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>⚙ 配置 API 密钥与运行路径（实时热生效）</h3>
+        <button id="btn-close-settings" class="icon-btn">✕</button>
+      </div>
+      <div id="settings-paths" class="settings-paths"></div>
+      <form id="settings-form" class="settings-form-scroll"></form>
+      <div class="modal-actions" style="margin-top:14px">
+        <button type="button" id="btn-cancel-settings" class="btn btn-ghost">取消</button>
+        <button type="submit" form="settings-form" class="btn btn-primary">保存并立即生效</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

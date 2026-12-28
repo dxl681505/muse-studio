@@ -1,0 +1,11 @@
+.venv/
+.env
+data/
+dist/
+release/
+build/assets/
+build/muse_studio/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.log

@@ -1,0 +1,162 @@
+# Muse Studio 混合多渠道路由配置
+# 按从上到下的优先级尝试：自动跳过未配置 API Key 的真实渠道，末尾保留 mock 兜底实现零 Key 端到端演示。
+
+runtime:
+  max_concurrency: 3
+  request_timeout_sec: 90
+  video_poll_timeout_sec: 300
+  video_poll_interval_sec: 4
+  default_routing_mode: failover  # failover | race
+
+providers:
+  llm:
+    - name: deepseek
+      label: DeepSeek Chat
+      kind: openai_compat
+      enabled: true
+      api_key_env: DEEPSEEK_API_KEY
+      base_url_env: DEEPSEEK_BASE_URL
+      default_base_url: https://api.deepseek.com/v1
+      model_env: DEEPSEEK_MODEL
+      default_model: deepseek-chat
+      region: cn
+
+    - name: ark_llm
+      label: 火山方舟豆包 LLM
+      kind: openai_compat
+      enabled: true
+      api_key_env: ARK_API_KEY
+      base_url_env: ARK_BASE_URL
+      default_base_url: https://ark.cn-beijing.volces.com/api/v3
+      model_env: ARK_LLM_MODEL
+      default_model: doubao-1-5-pro-32k-250115
+      region: cn
+
+    - name: openai_llm
+      label: OpenAI GPT
+      kind: openai_compat
+      enabled: true
+      api_key_env: OPENAI_API_KEY
+      base_url_env: OPENAI_BASE_URL
+      default_base_url: https://api.openai.com/v1
+      model_env: OPENAI_LLM_MODEL
+      default_model: gpt-4o-mini
+      region: global
+
+    - name: mock_llm
+      label: Mock 分镜编剧 (本地演示)
+      kind: mock
+      enabled: true
+      default_model: mock-storyboard-v1
+      region: local
+
+  image:
+    - name: ark_seedream
+      label: 火山方舟 Seedream
+      kind: openai_image
+      enabled: true
+      api_key_env: ARK_API_KEY
+      base_url_env: ARK_BASE_URL
+      default_base_url: https://ark.cn-beijing.volces.com/api/v3
+      model_env: ARK_IMAGE_MODEL
+      default_model: doubao-seedream-3-0-t2i-250415
+      region: cn
+
+    - name: dashscope_wanx
+      label: 阿里通义万相 Wanx
+      kind: dashscope_image
+      enabled: true
+      api_key_env: DASHSCOPE_API_KEY
+      base_url_env: DASHSCOPE_BASE_URL
+      default_base_url: https://dashscope.aliyuncs.com/api/v1
+      model_env: DASHSCOPE_IMAGE_MODEL
+      default_model: wanx2.1-t2i-turbo
+      region: cn
+
+    - name: openai_image
+      label: OpenAI gpt-image-1
+      kind: openai_image
+      enabled: true
+      api_key_env: OPENAI_API_KEY
+      base_url_env: OPENAI_BASE_URL
+      default_base_url: https://api.openai.com/v1
+      model_env: OPENAI_IMAGE_MODEL
+      default_model: gpt-image-1
+      region: global
+
+    - name: gemini_imagen
+      label: Google Imagen 3
+      kind: gemini_image
+      enabled: true
+      api_key_env: GEMINI_API_KEY
+      model_env: GEMINI_IMAGE_MODEL
+      default_model: imagen-3.0-generate-002
+      region: global
+
+    - name: mock_image
+      label: Mock 概念帧绘师 (Pillow)
+      kind: mock
+      enabled: true
+      default_model: mock-pillow-v1
+      region: local
+
+  video:
+    - name: ark_seedance
+      label: 火山方舟 Seedance
+      kind: ark_seedance
+      enabled: true
+      api_key_env: ARK_API_KEY
+      base_url_env: ARK_BASE_URL
+      default_base_url: https://ark.cn-beijing.volces.com/api/v3
+      model_env: ARK_VIDEO_MODEL
+      default_model: doubao-seedance-1-0-lite-i2v-250428
+      region: cn
+
+    - name: kling_video
+      label: 可灵 Kling I2V
+      kind: kling
+      enabled: true
+      api_key_env: KLING_API_KEY
+      base_url_env: KLING_BASE_URL
+      default_base_url: https://api.klingai.com/v1
+      model_env: KLING_VIDEO_MODEL
+      default_model: kling-v1-6
+      region: cn
+
+    - name: fal_video
+      label: Fal.ai 视频聚合
+      kind: generic_async
+      enabled: true
+      api_key_env: FAL_API_KEY
+      endpoint_env: FAL_VIDEO_ENDPOINT
+      default_endpoint: https://queue.fal.run/fal-ai/kling-video/v1.6/standard/image-to-video
+      default_model: fal-kling-v1.6
+      region: global
+
+    - name: mock_video
+      label: Mock 运镜引擎 (FFmpeg zoompan)
+      kind: mock
+      enabled: true
+      default_model: mock-ffmpeg-zoompan-v1
+      region: local
+
+  tts:
+    - name: openai_tts
+      label: OpenAI TTS
+      kind: openai_tts
+      enabled: true
+      api_key_env: OPENAI_API_KEY
+      base_url_env: OPENAI_BASE_URL
+      default_base_url: https://api.openai.com/v1
+      model_env: OPENAI_TTS_MODEL
+      default_model: tts-1
+      voice_env: OPENAI_TTS_VOICE
+      default_voice: nova
+      region: global
+
+    - name: mock_tts
+      label: Mock 轻音轨提示 (FFmpeg)
+      kind: mock
+      enabled: true
+      default_model: mock-ffmpeg-chime-v1
+      region: local
