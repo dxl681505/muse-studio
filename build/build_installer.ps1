@@ -21,11 +21,32 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "[3/4] 打包内置 FFmpeg / FFprobe..." -ForegroundColor Cyan
 $BinDir = Join-Path $Root "dist\MuseStudio\bin"
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-$ffmpegSrc = (Get-Command ffmpeg -ErrorAction Stop).Source
-$ffprobeSrc = (Get-Command ffprobe -ErrorAction Stop).Source
-Copy-Item -Force $ffmpegSrc (Join-Path $BinDir "ffmpeg.exe")
-Copy-Item -Force $ffprobeSrc (Join-Path $BinDir "ffprobe.exe")
-Write-Host "  已复制 ffmpeg.exe & ffprobe.exe -> $BinDir"
+
+function Resolve-RealBinary([string]$Name) {
+    $candidates = @()
+    $chocoReal = "C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin\$Name.exe"
+    if (Test-Path $chocoReal) { $candidates += $chocoReal }
+    $cmd = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source) { $candidates += $cmd.Source }
+    foreach ($p in $candidates) {
+        if ((Get-Item $p).Length -gt 10MB) {
+            return $p
+        }
+    }
+    $fallback = Get-ChildItem -Path "C:\ProgramData\chocolatey\lib\ffmpeg" -Recurse -Filter "$Name.exe" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Length -gt 10MB } | Select-Object -First 1
+    if ($fallback) { return $fallback.FullName }
+    throw "未找到真实的 $Name.exe（检测到可能是 Chocolatey shim 占位文件，体积 < 10 MB）"
+}
+
+$ffmpegSrc = Resolve-RealBinary "ffmpeg"
+$ffprobeSrc = Resolve-RealBinary "ffprobe"
+$ffDst = Join-Path $BinDir "ffmpeg.exe"
+$fpDst = Join-Path $BinDir "ffprobe.exe"
+Copy-Item -Force $ffmpegSrc $ffDst
+Copy-Item -Force $ffprobeSrc $fpDst
+Write-Host ("  已复制 ffmpeg.exe ({0} MB) <- {1}" -f [math]::Round((Get-Item $ffDst).Length / 1MB, 1), $ffmpegSrc)
+Write-Host ("  已复制 ffprobe.exe ({0} MB) <- {1}" -f [math]::Round((Get-Item $fpDst).Length / 1MB, 1), $ffprobeSrc)
 
 Write-Host "[4/4] 使用 Inno Setup 编译 Windows 安装包..." -ForegroundColor Cyan
 $IsccCandidates = @(
